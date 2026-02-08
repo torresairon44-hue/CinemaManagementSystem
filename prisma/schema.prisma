@@ -1,0 +1,118 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prWsisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          Int       @id @default(autoincrement())
+  name        String
+  email       String    @unique
+  password    String?   // Made optional for OAuth users
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  bookings    Booking[]
+  role        Role      @default(USER)
+  approvedScreenings Screening[] @relation("ApprovedScreenings")
+  image       String?   // For OAuth profile pictures
+  emailVerified DateTime?
+  accounts    Account[]
+  sessions    Session[]
+  active      Boolean   @default(true)
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            Int
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       Int
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Movie {
+  id          Int        @id @default(autoincrement())
+  title       String
+  rating      String
+  genre       String     // Comma-separated, e.g. "Action,Adventure"
+  duration    String
+  releaseDate DateTime
+  status      String
+  description String
+  posterUrl   String
+  trailerUrl  String
+  director    String
+  cast        String     // Comma-separated, e.g. "Tom Hardy,Margot Robbie,Idris Elba"
+  language    String
+  subtitles   String     // Comma-separated, e.g. "Spanish,French,German"
+  price       Float
+  showtimes   String     // Comma-separated, e.g. "10:00 AM,1:30 PM,4:45 PM,8:00 PM"
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  screenings  Screening[]
+}
+
+model Screening {
+  id        Int        @id @default(autoincrement())
+  movieId   Int
+  movie     Movie      @relation(fields: [movieId], references: [id])
+  date      DateTime
+  hall      String     @default("Main Hall")
+  price     Float      @default(0.0)
+  bookings  Booking[]
+  adminApprovedById Int?
+  adminApprovedBy   User?      @relation("ApprovedScreenings", fields: [adminApprovedById], references: [id])
+}
+
+model Booking {
+  id          Int        @id @default(autoincrement())
+  screeningId Int
+  screening   Screening  @relation(fields: [screeningId], references: [id])
+  seats       String     // Comma-separated, e.g. "A1,A2,B3"
+  totalPrice  Float
+  createdAt   DateTime   @default(now())
+  userId      Int
+  user        User       @relation(fields: [userId], references: [id])
+  status      BookingStatus @default(PENDING)
+  paymentMethod PaymentMethod @default(GCASH)
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  GCASH
+  PAYMAYA
+}
